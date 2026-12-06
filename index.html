@@ -5,26 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול הבית</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#083f43">
+<meta name="theme-color" content="#008069">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ניהול הבית">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm household ledger, clear and quick on a phone.
    IDEA: the family cash book: one page per month, a running total at the top.
    PICTURE: the working tool itself: big month total, quick-add form, category bars.
    COLOUR and TYPE: white, ink, one deep teal field; Frank Ruhl Libre for figures, Heebo for text.
    LAYOUT: one column, full-width teal band on top, then add, summary, list. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e8eef0);--mute:light-dark(#5b6470,#9aa7ae);--line:light-dark(#e3e7ea,#24313a);--teal:light-dark(#0b5d63,#0f4c51);--tealink:light-dark(#0b5d63,#5cc2ba);--card:light-dark(#f5f8f8,#13202a);--bad:light-dark(#b42318,#ff8a7a);--good:light-dark(#0b7a43,#5fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111b21);--ink:light-dark(#111b21,#e9edef);--mute:light-dark(#667781,#8696a0);--line:light-dark(#e9edef,#222d34);--teal:light-dark(#008069,#202c33);--tealink:light-dark(#008069,#00a884);--card:light-dark(#f0f2f5,#0b141a);--chatbg:light-dark(#efeae2,#0b141a);--mine:light-dark(#d9fdd3,#005c4b);--theirs:light-dark(#fff,#202c33);--chipon:light-dark(#d9fdd3,#103529);--bad:light-dark(#b42318,#ff8a7a);--good:light-dark(#0b7a43,#5fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,4vw,40px) max(5vw,16px)}.wrap{max-width:640px;margin:0 auto}
-h1,h2,.num{font-family:"Frank Ruhl Libre",Georgia,serif;margin:0}h2{font-size:22px;line-height:1.2;margin-bottom:14px}
+h1,h2,.num{font-family:Heebo,system-ui,sans-serif;margin:0}h2{font-size:22px;line-height:1.2;margin-bottom:14px}
 button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
 button:focus-visible,input:focus-visible{outline:3px solid var(--tealink);outline-offset:2px}
 input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);width:100%}
@@ -34,12 +34,12 @@ input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:
 </head>
 <body>
 <style>
-.splash{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#0f6e74,#0b3f43);color:#fff;display:flex;align-items:flex-end;justify-content:center;transition:opacity .5s;cursor:pointer}
+.splash{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,#00a884,#006b58);color:#fff;display:flex;align-items:flex-end;justify-content:center;transition:opacity .5s;cursor:pointer}
 .splash.out{opacity:0;pointer-events:none}
 .splash img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s}
 .splash img.on{opacity:1}
 .splash::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(4,26,29,.85),rgba(4,26,29,.1) 55%,rgba(4,26,29,0))}
-.splash h1{position:relative;z-index:1;margin:0 16px 14vh;font-family:"Frank Ruhl Libre",Georgia,serif;font-size:clamp(44px,13vw,80px);line-height:1;text-align:center;text-wrap:balance;text-shadow:0 3px 18px rgba(0,0,0,.4);animation:rise .7s ease-out both}
+.splash h1{position:relative;z-index:1;margin:0 16px 14vh;font-family:Heebo,system-ui,sans-serif;font-size:clamp(44px,13vw,80px);line-height:1;text-align:center;text-wrap:balance;text-shadow:0 3px 18px rgba(0,0,0,.4);animation:rise .7s ease-out both}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 </style>
 <div class="splash" id="splash" role="img" aria-label="מסך פתיחה"><img id="simg" alt=""><h1 id="stitle">ניהול הבית</h1></div>
@@ -60,7 +60,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .top{background:var(--teal);color:#fff;padding-top:18px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bar h1{font-size:24px;line-height:1.1}
-.hero{position:relative;height:clamp(210px,56vw,340px);background:linear-gradient(160deg,#0f6e74,#0b4f54);color:#fff;overflow:hidden}
+.hero{position:relative;height:clamp(210px,56vw,340px);background:linear-gradient(160deg,#00a884,#006b58);color:#fff;overflow:hidden}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(5,30,33,.82) 0%,rgba(5,30,33,.25) 45%,rgba(5,30,33,0) 70%);pointer-events:none}
 .htext{position:absolute;inset-inline:max(5vw,16px);bottom:18px;z-index:1;max-width:640px;margin:0 auto}
@@ -87,7 +87,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .status.err{background:#fff;color:#b42318}
 .seg{display:inline-flex;margin-top:16px;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:3px;gap:3px}
 .seg button{background:transparent;border:0;color:#fff;min-height:38px;font-size:15px}
-.seg button[aria-pressed=true]{background:#fff;color:#0b5d63;font-weight:700}
+.seg button[aria-pressed=true]{background:#fff;color:#008069;font-weight:700}
 .month{display:flex;align-items:center;gap:6px;margin-top:12px}
 .month button{background:transparent;border-color:rgba(255,255,255,.35);color:#fff;width:44px;padding:0;font-size:20px}
 .month b{font-size:18px;font-weight:500;min-width:10.5em;text-align:center}
@@ -99,10 +99,10 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .fill.over{background:#ffb4a8}
 .linkbtn{background:transparent;border:0;color:#fff;text-decoration:underline;padding:0;min-height:32px;font-size:14px}
 .bform{display:none;gap:8px;margin-top:8px}.bform.on{display:flex}
-.bform input{background:#fff;color:#14161a;max-width:160px}.bform button{background:#fff;color:#0b5d63;border:0}
+.bform input{background:#fff;color:#14161a;max-width:160px}.bform button{background:#fff;color:#008069;border:0}
 </style>
 <style>
-.daybar{position:sticky;top:0;z-index:6;background:#083f43;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:8px max(5vw,16px);font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.daybar{position:sticky;top:0;z-index:6;background:#008069;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:4px 14px;flex-wrap:wrap;padding:8px max(5vw,16px);font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .daybar b{font-weight:700}
 .daybar .cd{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.13);border-radius:99px;padding:2px 10px;white-space:nowrap}
 .daybar .cd.soon{background:#ffd166;color:#3a2a00}
@@ -145,7 +145,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .add{border-bottom:1px solid var(--line)}
 .amtrow{display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--tealink);margin-bottom:14px}
 .amtrow span{font-size:30px;color:var(--mute)}
-.amtrow input{border:0;font-family:"Frank Ruhl Libre",serif;font-size:38px;min-height:60px;padding:0;background:transparent}
+.amtrow input{border:0;font-family:Heebo,system-ui,sans-serif;font-size:38px;min-height:60px;padding:0;background:transparent}
 .cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chip{display:flex;align-items:center;gap:7px;border-radius:99px;font-size:15px}
 .chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -217,7 +217,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .it{display:grid;grid-template-columns:12px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .it i{width:10px;height:10px;border-radius:50%}
 .it .w{font-weight:500;overflow-wrap:anywhere}.it .m{font-size:13px;color:var(--mute)}
-.it .a{font-family:"Frank Ruhl Libre",serif;font-size:19px}
+.it .a{font-family:Heebo,system-ui,sans-serif;font-size:19px}
 .acts{display:flex;gap:4px}.acts button{min-height:40px;min-width:40px;padding:0 8px;font-size:13px;border-color:transparent;color:var(--mute)}
 .acts button:hover{border-color:var(--line)}
 .toast{position:fixed;inset-inline:16px;bottom:16px;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;transform:translateY(140%);transition:transform .25s}
@@ -230,23 +230,23 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
  </div>
 </section>
 <style>
-.login{position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#0f6e74,#083f43);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.login{position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#00a884,#008069);color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
 .login[hidden]{display:none}
 .login [hidden]{display:none}
 .login form{width:100%;max-width:380px;display:grid;gap:12px}
-.login h1{font-family:"Frank Ruhl Libre",Georgia,serif;font-size:44px;line-height:1.05;margin:0 0 6px;text-align:center}
+.login h1{font-family:Heebo,system-ui,sans-serif;font-size:44px;line-height:1.05;margin:0 0 6px;text-align:center}
 .login label{display:grid;gap:4px;font-size:14px;opacity:.95}
 .login input{background:#fff;color:#14161a;border:0}
-.login .go{background:#fff;color:#0b5d63;border:0;font-weight:700;font-size:17px;min-height:50px}
+.login .go{background:#fff;color:#008069;border:0;font-weight:700;font-size:17px;min-height:50px}
 .login .msg{min-height:1.4em;font-size:14px;color:#ffd166;text-align:center}
 .login details{font-size:14px}.login summary{cursor:pointer;opacity:.85;min-height:32px}
 .foot{padding:18px max(5vw,16px) 90px;text-align:center;font-size:13px;color:var(--mute)}
 .foot button{min-height:36px;font-size:13px;margin-inline-start:8px}
-.instbtn{background:#fff!important;color:#0b5d63!important;font-weight:700}
+.instbtn{background:#fff!important;color:#008069!important;font-weight:700}
 </style>
 <div class="login" id="login" hidden role="dialog" aria-label="כניסה">
  <form id="lform" autocomplete="on">
-  <h1>ניהול הבית</h1>
+  <img class="llogo" src="icon-192.png" alt=""><h1>ניהול הבית</h1>
   <label id="lapiRow" hidden>כתובת השרת<input id="lapi" type="url" inputmode="url" placeholder="https://….workers.dev"></label>
   <label>קוד כניסה<input id="lname" maxlength="30" autocomplete="nickname" placeholder="הקלד/י קוד כניסה"></label>
   <button class="go" id="lgo">כניסה</button>
@@ -256,21 +256,21 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 <footer class="foot"><span id="who"></span><button type="button" id="switchuser">החלף משתמש</button></footer>
 <div class="viewer" id="viewer" hidden role="dialog" aria-label="תמונת קבלה"><img id="vimg" alt="קבלה"><button id="vclose">סגור</button></div>
 <style>
-.chatfab{position:fixed;bottom:16px;inset-inline-end:16px;z-index:30;border:0;border-radius:99px;background:#0b5d63;color:#fff;font-weight:700;font-size:16px;min-height:54px;padding:0 20px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px}
+.chatfab{position:fixed;bottom:16px;inset-inline-end:16px;z-index:30;border:0;border-radius:99px;background:#008069;color:#fff;font-weight:700;font-size:16px;min-height:54px;padding:0 20px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px}
 .chatfab[hidden]{display:none}
 .badge{background:#e5484d;color:#fff;border-radius:99px;min-width:22px;height:22px;padding:0 6px;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
 .badge[hidden]{display:none}
 .chat{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
 .chat[hidden]{display:none}
 @media(min-width:700px){.chat{inset-inline-start:auto;width:420px;border-inline-start:1px solid var(--line);box-shadow:0 0 30px rgba(0,0,0,.15)}}
-.chead{background:#083f43;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
-.chead h2{margin:0;font:700 20px "Frank Ruhl Libre",Georgia,serif;flex:1}
+.chead{background:#008069;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.chead h2{margin:0;font:700 20px Heebo,system-ui,sans-serif;flex:1}
 .chead small{display:block;font:400 13px Heebo,sans-serif;opacity:.85}
 .chead button{background:rgba(255,255,255,.14);color:#fff;border:0;min-height:40px;font-size:14px}
 .cbody{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:6px;background:var(--card)}
 .cday{align-self:center;font-size:12px;color:var(--mute);background:var(--bg);border-radius:99px;padding:2px 10px;margin:8px 0 2px}
 .bub{max-width:80%;padding:7px 11px 5px;border-radius:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;font-size:16px}
-.bub.me{align-self:flex-start;background:#0b5d63;color:#fff;border-end-start-radius:4px}
+.bub.me{align-self:flex-start;background:#008069;color:#fff;border-end-start-radius:4px}
 .bub.them{align-self:flex-end;background:var(--bg);border:1px solid var(--line);border-end-end-radius:4px}
 .bub .nm{display:block;font-size:12px;font-weight:700;color:var(--tealink);margin-bottom:1px}
 .bub .mt{display:flex;gap:8px;justify-content:flex-end;font-size:11px;opacity:.75;margin-top:2px;white-space:nowrap}
@@ -278,18 +278,84 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .cempty{margin:auto;color:var(--mute);text-align:center;font-size:15px}
 .cfoot{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--bg);align-items:flex-end;padding-bottom:max(10px,env(safe-area-inset-bottom))}
 .cfoot textarea{flex:1;resize:none;font:16px/1.4 Heebo,sans-serif;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:120px;background:var(--bg);color:var(--ink)}
-.cfoot button{background:#0b5d63;color:#fff;border:0;font-weight:700;min-height:44px}
+.cfoot button{background:#008069;color:#fff;border:0;font-weight:700;min-height:44px}
 .toast{z-index:45;bottom:84px!important;transition:transform .25s,opacity .25s,visibility .25s}
 .toast:not(.on){opacity:0;visibility:hidden}
 </style>
-<button type="button" class="chatfab" id="chatfab" hidden aria-label="צ'אט משפחתי">צ'אט <span class="badge" id="chatbadge" hidden>0</span></button>
+<button type="button" class="chatfab" id="chatfab" hidden aria-label="צ'אט משפחתי"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.9 2 11.7c0 2.6 1.3 4.9 3.4 6.5L4.6 21.6l3.9-1.9c1.1.3 2.3.5 3.5.5 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/></svg><span class="badge" id="chatbadge" hidden>0</span></button>
 <section class="chat" id="chat" hidden role="dialog" aria-label="צ'אט משפחתי">
- <div class="chead"><h2>צ'אט משפחתי<small id="conline"></small></h2><button type="button" id="cnotif" hidden>הפעל התראות</button><button type="button" id="cclose">סגור</button></div>
+ <div class="chead"><button type="button" id="cclose" class="cback" aria-label="חזרה">→</button><span class="cav"><img id="cavimg" alt="" hidden><span id="cavtxt">ב</span></span><h2>המשפחה<small id="conline"></small></h2><button type="button" id="cnotif" hidden>התראות</button></div>
  <div class="cbody" id="cbody" aria-live="polite"></div>
- <form class="cfoot" id="cform"><textarea id="ctext" rows="1" maxlength="1000" placeholder="כתוב/י הודעה…" aria-label="הודעה"></textarea><button id="csend">שלח</button></form>
+ <form class="cfoot" id="cform"><textarea id="ctext" rows="1" maxlength="1000" placeholder="הודעה" aria-label="הודעה"></textarea><button id="csend" aria-label="שלח"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" transform="matrix(-1 0 0 1 24 0)"/></svg></button></form>
 </section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" hidden></button></div>
 
+<style>
+/* WhatsApp-style skin */
+body{background:var(--card);font-family:Heebo,system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,.num{font-weight:700;letter-spacing:-.01em}
+.daybar{background:var(--teal);box-shadow:none;font-size:13px}
+.daybar .cd{background:rgba(255,255,255,.18)}
+.top{background:var(--teal)}
+.top .total{font-weight:800}
+.seg{border-color:rgba(255,255,255,.4);border-radius:99px}
+.seg button{border-radius:99px}.seg button[aria-pressed=true]{color:#008069}
+.month button{border-radius:50%}
+.band:not(.top):not(.edit){background:var(--bg);margin:10px;border-radius:16px;box-shadow:0 1px 2px rgba(11,20,26,.1);padding:18px max(4vw,14px)}
+.add,.list{border:0}
+@media(min-width:700px){.band:not(.top):not(.edit){max-width:680px;margin-inline:auto}}
+input,select,textarea{border-radius:12px!important}
+#what,#date,#q,#inst{background:var(--card);border-color:transparent}
+.chip{border-radius:99px;border-color:var(--line);background:var(--bg)}
+.chip[aria-pressed=true]{background:var(--chipon);color:var(--tealink);border-color:transparent;font-weight:600}
+.go,.edit .save{border-radius:99px;background:#008069;font-weight:600}
+.go:active{transform:scale(.98)}
+.scanbtn{border:0;background:var(--chipon);color:var(--tealink);border-radius:99px}
+.amtrow{border-bottom-color:#00a884}
+.amtrow input,.it .a,.total{font-family:Heebo,system-ui,sans-serif}
+.brow .t{background:var(--card)}
+.days div{background:#25d366;opacity:.85}
+.it{border-bottom-color:var(--line)}
+.it i{width:12px;height:12px}
+.foot{padding-bottom:100px}
+.hbtn{border-radius:99px}
+/* login */
+.login{background:var(--bg);color:var(--ink)}
+.login h1{color:var(--tealink);font-size:30px}
+.login .llogo{width:96px;height:96px;border-radius:50%;object-fit:cover;justify-self:center;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.login input{background:var(--card);color:var(--ink);text-align:center;font-size:18px;min-height:50px}
+.login .go{background:#008069;color:#fff;border-radius:99px}
+.login .msg{color:var(--bad)}
+.login label{color:var(--mute)}
+/* chat */
+.chatfab{width:60px;height:60px;min-height:0;padding:0;border-radius:18px;justify-content:center;background:#00a884;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.chatfab .badge{position:absolute;top:-6px;inset-inline-start:-6px;border:2px solid var(--bg)}
+.chead{background:var(--teal);padding:8px 10px;gap:8px}
+.chead h2{font:600 17px Heebo,system-ui,sans-serif}
+.chead small{font-size:12px;opacity:.85}
+.cback{background:none!important;font-size:24px!important;min-width:40px;padding:0}
+.cav{width:40px;height:40px;border-radius:50%;background:#dfe5e7;color:#54656f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700;flex:none}
+.cav img{width:100%;height:100%;object-fit:cover}
+.cav [hidden]{display:none}
+.chead #cnotif{border-radius:99px;font-size:13px}
+.cbody{background-color:var(--chatbg);background-image:radial-gradient(light-dark(rgba(0,0,0,.035),rgba(255,255,255,.025)) 1.2px,transparent 1.3px);background-size:18px 18px;padding:10px 4vw 6px;gap:3px}
+.cday{background:var(--bg);color:var(--mute);box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:12.5px;border-radius:8px;padding:4px 12px;margin:10px 0 6px}
+.bub{max-width:78%;border-radius:8px;padding:6px 9px 4px;box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:15.5px;border:0!important}
+.bub.me{align-self:flex-end;background:var(--mine);color:var(--ink);border-end-start-radius:8px;border-start-end-radius:0}
+.bub.them{align-self:flex-start;background:var(--theirs);border-end-end-radius:8px;border-start-start-radius:0}
+.bub .nm{color:#06cf9c}
+.bub .mt{color:var(--mute);opacity:1;align-items:center;gap:6px}
+.bub .mt button{color:var(--mute)}
+.tk{font-size:13px;letter-spacing:-3px;color:var(--mute)}.tk.rd{color:#53bdeb}.tk.bad{color:var(--bad);letter-spacing:0}
+.cempty{background:light-dark(#ffeecd,#182229);color:light-dark(#54656f,#8696a0);padding:10px 14px;border-radius:8px;font-size:13px;margin:12px auto auto}
+.cfoot{background:var(--card);border-top:0;padding:8px;gap:8px}
+.cfoot textarea{border-radius:24px!important;border:0;background:var(--bg);padding:11px 16px;min-height:46px}
+.cfoot button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;flex:none}
+.toast{border-radius:10px;background:#111b21;color:#e9edef}
+.copy,.foot button,.lhead input,.edit button{border-radius:99px}
+.copy{background:var(--chipon);color:var(--tealink);border:0;font-weight:600}
+.toast button{color:#25d366}
+</style>
 <script>
 /* Connects the app to the family server (Cloudflare Worker) instead of Claude. */
 (function(){
@@ -419,7 +485,7 @@ window.claude={use:async function(n){await ensure();return caps[n]||null}};
 </script>
 <script>
 {
-const CATS=[{k:'food',n:'סופר ומזון',c:'#0b5d63'},{k:'bills',n:'חשבונות',c:'#3d6f9e'},{k:'fun',n:'בילויים ומסעדות',c:'#c2410c'},{k:'car',n:'דלק ורכב',c:'#a07a12'},{k:'other',n:'אחר',c:'#7a828c'}];
+const CATS=[{k:'food',n:'סופר ומזון',c:'#008069'},{k:'bills',n:'חשבונות',c:'#3d6f9e'},{k:'fun',n:'בילויים ומסעדות',c:'#c2410c'},{k:'car',n:'דלק ורכב',c:'#a07a12'},{k:'other',n:'אחר',c:'#7a828c'}];
 const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -736,16 +802,17 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
  function unread(){const me=B.me(),r=B.reads()[me]||0;return B.msgs().filter(m=>m.by!==me&&!m.pending&&m.ts>r).length}
  function renderChat(){
   const n=unread(),bd=$('chatbadge');bd.textContent=n>99?'99+':n;bd.hidden=!n;
-  const others=B.online().filter(x=>x!==B.me());$('conline').textContent=others.length?'מחובר/ת עכשיו: '+others.join(', '):'רק את/ה מחובר/ת כרגע';
+  const others=B.online().filter(x=>x!==B.me());$('conline').textContent=others.length?others.join(', ')+' — מחובר/ת':'תומר, שני';
   $('cnotif').hidden=!('Notification' in window)||Notification.permission!=='default';
+  {const ci=$('cavimg');if(logoId){if(ci.getAttribute('src')!==BLOB(logoId))ci.src=BLOB(logoId);ci.hidden=false;$('cavtxt').hidden=true}else{ci.hidden=true;$('cavtxt').hidden=false}}
   if(!open)return;
   const body=$('cbody'),near=body.scrollHeight-body.scrollTop-body.clientHeight<80,list=B.msgs(),me=B.me(),rd=B.reads();
   const otherRead=Math.max(0,...Object.entries(rd).filter(([k])=>k!==me).map(([,v])=>+v||0));
   if(!list.length){body.innerHTML='<p class="cempty">עוד אין הודעות.<br>כתבו את ההודעה הראשונה למטה.</p>'}
   else{let html='',last='';
    for(const m of list){const k=dk(m.ts);if(k!==last){last=k;html+=`<div class="cday">${esc(dayLabel(k))}</div>`}
-    const mine=m.by===me,st=m.failed?'לא נשלח':m.pending?'שולח…':(mine?(otherRead>=m.ts?'✓✓ נקרא':'✓'):'');
-    html+=`<div class="bub ${mine?'me':'them'}">${mine?'':`<span class="nm">${esc(m.by)}</span>`}${esc(m.text)}<span class="mt">${mine&&!m.pending?`<button type="button" data-del="${esc(m.id)}">מחק</button>`:''}<span>${esc(st)}</span><span>${hm(m.ts)}</span></span></div>`}
+    const mine=m.by===me,st=m.failed?'<span class="tk bad">!</span>':m.pending?'<span class="tk">🕓</span>':(mine?(otherRead>=m.ts?'<span class="tk rd" title="נקרא">✓✓</span>':'<span class="tk" title="נשלח">✓</span>'):'');
+    html+=`<div class="bub ${mine?'me':'them'}">${mine?'':`<span class="nm">${esc(m.by)}</span>`}${esc(m.text)}<span class="mt">${mine&&!m.pending?`<button type="button" data-del="${esc(m.id)}">מחק</button>`:''}<span>${hm(m.ts)}</span>${st}</span></div>`}
    body.innerHTML=html}
   if(near)body.scrollTop=body.scrollHeight;
   if(!document.hidden&&list.length)B.markRead(Math.max(...list.filter(m=>!m.pending).map(m=>m.ts),0));
