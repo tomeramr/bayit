@@ -1,6 +1,6 @@
 // "ניהול הבית" — שרת (Cloudflare Worker)
 // Bindings: D1 database named DB
-// Secrets:  FAMILY_CODE (קוד משפחתי), ADMIN_CODE (קוד מנהל)
+// Login: typing one of the names in USERS signs in as that person (all are managers).
 // Optional variable: ORIGIN (ברירת מחדל https://tomeramr.github.io)
 
 const SCHEMA = [
@@ -14,6 +14,8 @@ const SCHEMA = [
 const ADMIN_KEYS = new Set(["logo", "title", "sub", "pos", "splash", "stext"]);
 const IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
+const USERS = ["תומר", "שני"];
+const norm = (s) => String(s || "").normalize("NFC").replace(/[\u0591-\u05C7]/g, "").trim();
 let ready = false;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -56,13 +58,12 @@ export default {
       const url = new URL(req.url), p = url.pathname;
       if (p === "/" || p === "") return J({ ok: true, app: "ניהול הבית" });
       if (!env.DB) return J({ error: "no_db" }, 500);
-      if (!env.FAMILY_CODE) return J({ error: "no_family_code" }, 500);
       if (!ready) { await env.DB.batch(SCHEMA.map((s) => env.DB.prepare(s))); ready = true; }
       const db = env.DB, now = Date.now();
 
       // Images are loaded by <img src>, so they use a token derived from the family code.
       if (p === "/api/blob" && req.method === "GET") {
-        const tok = await sha256hex(env.FAMILY_CODE + ":blob");
+        const tok = await sha256hex((env.BLOB_SALT || "bayit-blob") + ":" + USERS.join(","));
         if (!same(url.searchParams.get("t"), tok)) return new Response("forbidden", { status: 403, headers: H });
         const r = await db.prepare("SELECT type,b64 FROM blob WHERE id=?").bind(url.searchParams.get("id") || "").first();
         if (!r) return new Response("not found", { status: 404, headers: H });
@@ -70,14 +71,14 @@ export default {
         return new Response(bin, { headers: { ...H, "content-type": r.type, "cache-control": "private, max-age=31536000, immutable" } });
       }
 
-      if (!same(req.headers.get("x-family"), env.FAMILY_CODE)) { await sleep(600); return J({ error: "auth" }, 401); }
-      const isAdmin = !!env.ADMIN_CODE && same(req.headers.get("x-admin"), env.ADMIN_CODE);
       let name = "";
-      try { name = decodeURIComponent(req.headers.get("x-name") || "").trim().slice(0, 30); } catch (e) {}
+      try { name = norm(decodeURIComponent(req.headers.get("x-name") || "")).slice(0, 30); } catch (e) {}
+      if (!USERS.includes(name)) { await sleep(600); return J({ error: "auth" }, 401); }
+      const isAdmin = true;
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
 
       if (p === "/api/login") {
-        return J({ ok: true, admin: isAdmin, adminTried: !!req.headers.get("x-admin"), tok: await sha256hex(env.FAMILY_CODE + ":blob") });
+        return J({ ok: true, admin: isAdmin, name, tok: await sha256hex((env.BLOB_SALT || "bayit-blob") + ":" + USERS.join(",")) });
       }
 
       if (p === "/api/sync") {

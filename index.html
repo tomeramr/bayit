@@ -248,9 +248,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
  <form id="lform" autocomplete="on">
   <h1>ניהול הבית</h1>
   <label id="lapiRow" hidden>כתובת השרת<input id="lapi" type="url" inputmode="url" placeholder="https://….workers.dev"></label>
-  <label>קוד משפחתי<input id="lcode" type="password" autocomplete="current-password"></label>
-  <label>השם שלך (כך יופיע ב"מחוברים עכשיו")<input id="lname" maxlength="30" autocomplete="nickname"></label>
-  <details><summary>כניסת מנהל (לא חובה)</summary><label>קוד מנהל<input id="ladm" type="password" autocomplete="off"></label></details>
+  <label>קוד כניסה<input id="lname" maxlength="30" autocomplete="nickname" placeholder="הקלד/י קוד כניסה"></label>
   <button class="go" id="lgo">כניסה</button>
   <div class="msg" id="lmsg" role="status"></div>
  </form>
@@ -280,20 +278,18 @@ function b64(blob){return new Promise(function(res,rej){var fr=new FileReader();
 function showLogin(done,msg){
  var o=document.getElementById('login');o.hidden=false;
  document.getElementById('lapiRow').hidden=!!DEFAULT_API&&!msg;
- document.getElementById('lapi').value=st.api;document.getElementById('lcode').value=st.code||'';document.getElementById('lname').value=st.name||'';document.getElementById('ladm').value=st.adm||'';
+ document.getElementById('lapi').value=st.api;document.getElementById('lname').value=st.name||'';
  document.getElementById('lmsg').textContent=msg||'';
  document.getElementById('lform').onsubmit=async function(e){
   e.preventDefault();var m=document.getElementById('lmsg'),b=document.getElementById('lgo');
-  var api=document.getElementById('lapi').value.trim().replace(/\/$/,''),code=document.getElementById('lcode').value.trim(),name=document.getElementById('lname').value.trim().slice(0,30),adm=document.getElementById('ladm').value.trim();
+  var api=document.getElementById('lapi').value.trim().replace(/\/$/,''),name=document.getElementById('lname').value.normalize('NFC').replace(/[\u0591-\u05C7]/g,'').trim().slice(0,30),code='x',adm='';
   if(!/^https:\/\//.test(api)){m.textContent='כתובת השרת צריכה להתחיל ב-https://';document.getElementById('lapiRow').hidden=false;return}
-  if(!code){m.textContent='הכנס את הקוד המשפחתי';return}
-  if(!name){m.textContent='הכנס את השם שלך';return}
+  if(!name){m.textContent='הקלד/י קוד כניסה';return}
   st.api=api;st.code=code;st.name=name;st.adm=adm;b.disabled=true;m.textContent='מתחבר…';
   try{var j=await call('/api/login',{});
-   if(adm&&!j.admin){m.textContent='קוד המנהל לא נכון (אפשר להשאיר ריק)';b.disabled=false;return}
    LS('bayitApi',api);LS('bayitCode',code);LS('bayitName',name);LS('bayitAdmin',adm);LS('bayitTok',j.tok||'');
    st.isAdmin=!!j.admin;st.scan=!!j.scan;o.hidden=true;b.disabled=false;footer();start();done(true)}
-  catch(er){b.disabled=false;m.textContent=er.code==='auth'?'הקוד המשפחתי לא נכון':'אין חיבור לשרת — בדוק את הכתובת והאינטרנט'}
+  catch(er){b.disabled=false;m.textContent=er.code==='auth'?'קוד הכניסה לא נכון':'אין חיבור לשרת — בדוק את האינטרנט'}
  };
 }
 function ensure(){
@@ -301,11 +297,11 @@ function ensure(){
  loginP=new Promise(function(res){
   if(st.code&&st.name&&st.api){
    call('/api/login',{}).then(function(j){st.isAdmin=!!j.admin;st.scan=!!j.scan;if(j.tok)LS('bayitTok',j.tok);footer();start();res(true)})
-   .catch(function(e){if(e.code==='auth')showLogin(res,'הקוד המשפחתי השתנה — הכנס שוב');else{footer();start();res(true)}});
+   .catch(function(e){if(e.code==='auth')showLogin(res,'יש להיכנס שוב');else{footer();start();res(true)}});
   }else showLogin(res);
  });
  return loginP}
-function footer(){var f=document.getElementById('who');if(f)f.textContent='מחובר/ת בשם '+st.name+(st.isAdmin?' · מנהל':'')}
+function footer(){var f=document.getElementById('who');if(f)f.textContent='מחובר/ת בשם '+st.name}
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='switchuser'){LS('bayitCode','');LS('bayitName','');LS('bayitAdmin','');location.reload()}});
 
 /* ---------- sync ---------- */
@@ -325,7 +321,7 @@ async function poll(){
   if(ch||first)emitExp();if(sChanged||first)emitSet();emitPeers();
   if(ch||sChanged)saveCache();
   if(j.more){timer=setTimeout(poll,50);return}
- }catch(e){setNet(false);if(e.code==='auth'){loginP=null;showLogin(function(){},'הקוד המשפחתי השתנה — הכנס שוב');return}}
+ }catch(e){setNet(false);if(e.code==='auth'){loginP=null;showLogin(function(){},'יש להיכנס שוב');return}}
  timer=setTimeout(poll,document.hidden?30000:4000);
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&timer!==null)poll()});
