@@ -44,7 +44,7 @@ input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:
 </style>
 <div class="splash" id="splash" role="img" aria-label="מסך פתיחה"><img id="simg" alt=""><h1 id="stitle">ניהול הבית</h1></div>
 <script>
-var DEFAULT_API='';
+var DEFAULT_API='https://bayit.tomeramr7.workers.dev';
 var LS=function(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v)}catch(e){return''}};
 var BLOB=function(id){return (LS('bayitApi')||DEFAULT_API).replace(/\/$/,'')+'/api/blob?id='+encodeURIComponent(id)+'&t='+LS('bayitTok')};
 var SP=(function(){var el=document.getElementById('splash'),im=document.getElementById('simg'),tt=document.getElementById('stitle'),done=false,armed=false,ok=/^[A-Za-z0-9_-]{8,64}$/;
