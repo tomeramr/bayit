@@ -255,13 +255,46 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 </div>
 <footer class="foot"><span id="who"></span><button type="button" id="switchuser">החלף משתמש</button></footer>
 <div class="viewer" id="viewer" hidden role="dialog" aria-label="תמונת קבלה"><img id="vimg" alt="קבלה"><button id="vclose">סגור</button></div>
+<style>
+.chatfab{position:fixed;bottom:16px;inset-inline-end:16px;z-index:30;border:0;border-radius:99px;background:#0b5d63;color:#fff;font-weight:700;font-size:16px;min-height:54px;padding:0 20px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:flex;align-items:center;gap:8px}
+.chatfab[hidden]{display:none}
+.badge{background:#e5484d;color:#fff;border-radius:99px;min-width:22px;height:22px;padding:0 6px;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.badge[hidden]{display:none}
+.chat{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column}
+.chat[hidden]{display:none}
+@media(min-width:700px){.chat{inset-inline-start:auto;width:420px;border-inline-start:1px solid var(--line);box-shadow:0 0 30px rgba(0,0,0,.15)}}
+.chead{background:#083f43;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px}
+.chead h2{margin:0;font:700 20px "Frank Ruhl Libre",Georgia,serif;flex:1}
+.chead small{display:block;font:400 13px Heebo,sans-serif;opacity:.85}
+.chead button{background:rgba(255,255,255,.14);color:#fff;border:0;min-height:40px;font-size:14px}
+.cbody{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:6px;background:var(--card)}
+.cday{align-self:center;font-size:12px;color:var(--mute);background:var(--bg);border-radius:99px;padding:2px 10px;margin:8px 0 2px}
+.bub{max-width:80%;padding:7px 11px 5px;border-radius:14px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;font-size:16px}
+.bub.me{align-self:flex-start;background:#0b5d63;color:#fff;border-end-start-radius:4px}
+.bub.them{align-self:flex-end;background:var(--bg);border:1px solid var(--line);border-end-end-radius:4px}
+.bub .nm{display:block;font-size:12px;font-weight:700;color:var(--tealink);margin-bottom:1px}
+.bub .mt{display:flex;gap:8px;justify-content:flex-end;font-size:11px;opacity:.75;margin-top:2px;white-space:nowrap}
+.bub .mt button{background:none;border:0;color:inherit;min-height:0;padding:0;font-size:11px;text-decoration:underline}
+.cempty{margin:auto;color:var(--mute);text-align:center;font-size:15px}
+.cfoot{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line);background:var(--bg);align-items:flex-end;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.cfoot textarea{flex:1;resize:none;font:16px/1.4 Heebo,sans-serif;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:120px;background:var(--bg);color:var(--ink)}
+.cfoot button{background:#0b5d63;color:#fff;border:0;font-weight:700;min-height:44px}
+.toast{z-index:45;bottom:84px!important;transition:transform .25s,opacity .25s,visibility .25s}
+.toast:not(.on){opacity:0;visibility:hidden}
+</style>
+<button type="button" class="chatfab" id="chatfab" hidden aria-label="צ'אט משפחתי">צ'אט <span class="badge" id="chatbadge" hidden>0</span></button>
+<section class="chat" id="chat" hidden role="dialog" aria-label="צ'אט משפחתי">
+ <div class="chead"><h2>צ'אט משפחתי<small id="conline"></small></h2><button type="button" id="cnotif" hidden>הפעל התראות</button><button type="button" id="cclose">סגור</button></div>
+ <div class="cbody" id="cbody" aria-live="polite"></div>
+ <form class="cfoot" id="cform"><textarea id="ctext" rows="1" maxlength="1000" placeholder="כתוב/י הודעה…" aria-label="הודעה"></textarea><button id="csend">שלח</button></form>
+</section>
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" hidden></button></div>
 
 <script>
 /* Connects the app to the family server (Cloudflare Worker) instead of Claude. */
 (function(){
 var st={api:(LS('bayitApi')||DEFAULT_API).replace(/\/$/,''),code:LS('bayitCode'),name:LS('bayitName'),adm:LS('bayitAdmin'),isAdmin:false,scan:false};
-var exp=new Map(),settings=null,since=0,synced=false,adding=false,online=[],timer=null,loginP=null,syncWait=[],net=null;
+var msgs=new Map(),msince=0,reads={},chatFast=false,chatSynced=false,chatL=new Set(),exp=new Map(),settings=null,since=0,synced=false,adding=false,online=[],timer=null,loginP=null,syncWait=[],net=null;
 var L={exp:new Set(),set:new Set(),peers:new Set()};
 try{var c=JSON.parse(localStorage.getItem('bayitCache')||'null');if(c&&c.exp){c.exp.forEach(function(e){exp.set(e.id,e.d)});settings=c.settings||null}}catch(e){}
 function saveCache(){try{localStorage.setItem('bayitCache',JSON.stringify({exp:[...exp].map(function(a){return{id:a[0],d:a[1]}}),settings:settings}))}catch(e){}}
@@ -301,7 +334,7 @@ function ensure(){
   }else showLogin(res);
  });
  return loginP}
-function footer(){var f=document.getElementById('who');if(f)f.textContent='מחובר/ת בשם '+st.name}
+function footer(){window.dispatchEvent(new Event('bayit-ready'));var f=document.getElementById('who');if(f)f.textContent='מחובר/ת בשם '+st.name}
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='switchuser'){LS('bayitCode','');LS('bayitName','');LS('bayitAdmin','');location.reload()}});
 
 /* ---------- sync ---------- */
@@ -309,20 +342,29 @@ function start(){if(timer===null){timer=0;poll()}}
 async function poll(){
  clearTimeout(timer);
  try{
-  var j=await call('/api/sync?since='+Math.max(0,since-5000)+'&adding='+(adding?1:0));
+  var j=await call('/api/sync?since='+Math.max(0,since-5000)+'&msince='+Math.max(0,msince-5000)+'&adding='+(adding?1:0));
   st.isAdmin=!!j.admin;
   if(!synced&&since===0){exp.clear()}
   var ch=false;
   j.exp.forEach(function(e){ch=true;if(e.del)exp.delete(e.id);else{var d=Object.assign({},e);delete d.id;delete d.upd;exp.set(e.id,d)}since=Math.max(since,e.upd)});
   var sChanged=JSON.stringify(j.settings)!==JSON.stringify(settings);settings=j.settings;
   online=j.online||[];
+  var fresh=[],mch=false;
+  (j.msgs||[]).forEach(function(mg){msince=Math.max(msince,mg.upd);var had=msgs.get(mg.id);
+   if(mg.del){if(had){msgs.delete(mg.id);mch=true}return}
+   if(!had||had.pending||had.text!==mg.text){mch=true;if(!had&&chatSynced&&mg.by!==st.name)fresh.push(mg)}
+   msgs.set(mg.id,{id:mg.id,by:mg.by,text:mg.text,ts:mg.ts})});
+  if(JSON.stringify(j.reads||{})!==JSON.stringify(reads)){reads=j.reads||{};mch=true}
+  var firstChat=!chatSynced;chatSynced=true;
+  if(mch||firstChat)emitChat(fresh);
+  if(j.mmore){timer=setTimeout(poll,50);return}
   var first=!synced;synced=true;setNet(true);
   syncWait.splice(0).forEach(function(f){f()});
   if(ch||first)emitExp();if(sChanged||first)emitSet();emitPeers();
   if(ch||sChanged)saveCache();
   if(j.more){timer=setTimeout(poll,50);return}
  }catch(e){setNet(false);if(e.code==='auth'){loginP=null;showLogin(function(){},'יש להיכנס שוב');return}}
- timer=setTimeout(poll,document.hidden?30000:4000);
+ timer=setTimeout(poll,document.hidden?30000:(chatFast?2000:4000));
 }
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&timer!==null)poll()});
 function whenSynced(){return synced?Promise.resolve():new Promise(function(r){syncWait.push(r);setTimeout(r,8000)})}
@@ -357,6 +399,21 @@ var room={onPeers:function(cb){L.peers.add(cb);setTimeout(function(){cb({peers:p
  presence:async function(p){if(p&&'adding' in p){var v=!!p.adding;if(v!==adding){adding=v;emitPeers();if(synced){clearTimeout(timer);timer=setTimeout(poll,250)}}}},
  peers:function(){return peersList()},connected:function(){return net!==false}};
 var caps={db:db,user:user,assets:assets,room:room};
+function emitChat(fresh){chatL.forEach(function(cb){try{cb(fresh||[])}catch(e){console.error(e)}})}
+window.BAYIT={
+ me:function(){return st.name},online:function(){return online.map(function(o){return o.name})},
+ msgs:function(){return[...msgs.values()].sort(function(a,b){return a.ts-b.ts})},
+ reads:function(){return reads},ready:function(){return chatSynced},
+ onChat:function(cb){chatL.add(cb);return function(){chatL.delete(cb)}},
+ send:async function(text){text=String(text||'').trim().slice(0,1000);if(!text)return;var id=gid();
+  msgs.set(id,{id:id,by:st.name,text:text,ts:Date.now(),pending:true});emitChat([]);
+  try{var j=await call('/api/msg',{id:id,text:text});msgs.set(id,{id:id,by:st.name,text:text,ts:j.ts})}
+  catch(e){var m=msgs.get(id);if(m){m.failed=true;m.pending=false}emitChat([]);throw e}
+  emitChat([]);if(timer!==null){clearTimeout(timer);timer=setTimeout(poll,300)}},
+ del:async function(id){await call('/api/msgdel',{id:id});msgs.delete(id);emitChat([])},
+ markRead:function(ts){if(!ts||ts<=(reads[st.name]||0))return;reads[st.name]=ts;emitChat([]);call('/api/read',{ts:ts}).catch(function(){})},
+ setFast:function(v){chatFast=!!v;if(v&&timer!==null&&synced){clearTimeout(timer);timer=setTimeout(poll,200)}}
+};
 window.claude={use:async function(n){await ensure();return caps[n]||null}};
 })();
 </script>
@@ -671,6 +728,58 @@ let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefau
 $('instbtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(er){}instEv=null;$('instbtn').hidden=true};
 window.addEventListener('appinstalled',()=>{$('instbtn').hidden=true;toast('האפליקציה הותקנה ✓')});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+{
+ const B=window.BAYIT;let open=false,actx=null;
+ const hm=ts=>{const d=new Date(ts);return pad(d.getHours())+':'+pad(d.getMinutes())};
+ const dk=ts=>{const d=new Date(ts);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+ function dayLabel(k){const t=today();if(k===t)return'היום';const y=new Date();y.setDate(y.getDate()-1);if(k===y.getFullYear()+'-'+pad(y.getMonth()+1)+'-'+pad(y.getDate()))return'אתמול';return new Date(k+'T12:00').toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}
+ function unread(){const me=B.me(),r=B.reads()[me]||0;return B.msgs().filter(m=>m.by!==me&&!m.pending&&m.ts>r).length}
+ function renderChat(){
+  const n=unread(),bd=$('chatbadge');bd.textContent=n>99?'99+':n;bd.hidden=!n;
+  const others=B.online().filter(x=>x!==B.me());$('conline').textContent=others.length?'מחובר/ת עכשיו: '+others.join(', '):'רק את/ה מחובר/ת כרגע';
+  $('cnotif').hidden=!('Notification' in window)||Notification.permission!=='default';
+  if(!open)return;
+  const body=$('cbody'),near=body.scrollHeight-body.scrollTop-body.clientHeight<80,list=B.msgs(),me=B.me(),rd=B.reads();
+  const otherRead=Math.max(0,...Object.entries(rd).filter(([k])=>k!==me).map(([,v])=>+v||0));
+  if(!list.length){body.innerHTML='<p class="cempty">עוד אין הודעות.<br>כתבו את ההודעה הראשונה למטה.</p>'}
+  else{let html='',last='';
+   for(const m of list){const k=dk(m.ts);if(k!==last){last=k;html+=`<div class="cday">${esc(dayLabel(k))}</div>`}
+    const mine=m.by===me,st=m.failed?'לא נשלח':m.pending?'שולח…':(mine?(otherRead>=m.ts?'✓✓ נקרא':'✓'):'');
+    html+=`<div class="bub ${mine?'me':'them'}">${mine?'':`<span class="nm">${esc(m.by)}</span>`}${esc(m.text)}<span class="mt">${mine&&!m.pending?`<button type="button" data-del="${esc(m.id)}">מחק</button>`:''}<span>${esc(st)}</span><span>${hm(m.ts)}</span></span></div>`}
+   body.innerHTML=html}
+  if(near)body.scrollTop=body.scrollHeight;
+  if(!document.hidden&&list.length)B.markRead(Math.max(...list.filter(m=>!m.pending).map(m=>m.ts),0));
+ }
+ function beep(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(.0001,actx.currentTime);g.gain.exponentialRampToValueAtTime(.2,actx.currentTime+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+.35);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.4)}catch(e){}}
+ function openChat(){open=true;$('chat').hidden=false;B.setFast(true);renderChat();const b=$('cbody');b.scrollTop=b.scrollHeight;setTimeout(()=>$('ctext').focus(),50)}
+ function closeChat(){open=false;$('chat').hidden=true;B.setFast(false);renderChat()}
+ B.onChat(fresh=>{
+  renderChat();
+  if(!fresh.length)return;
+  const m=fresh[fresh.length-1],seen=open&&!document.hidden;
+  if(!seen){
+   toast('הודעה מ'+m.by+': '+m.text.slice(0,60),'פתח',openChat);
+   try{navigator.vibrate&&navigator.vibrate([120,60,120])}catch(e){}
+   beep();
+   if(document.hidden&&'Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker)
+    navigator.serviceWorker.ready.then(r=>r.showNotification('הודעה מ'+m.by,{body:m.text.slice(0,140),icon:'icon-192.png',badge:'icon-192.png',tag:'bayit-chat',renotify:true,dir:'rtl',lang:'he'})).catch(()=>{});
+  }
+ });
+ $('chatfab').onclick=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}openChat()};
+ $('cclose').onclick=closeChat;
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closeChat()});
+ $('cnotif').onclick=async()=>{try{const p=await Notification.requestPermission();toast(p==='granted'?'התראות הופעלו ✓':'ההתראות לא אושרו')}catch(e){}renderChat()};
+ const ta=$('ctext');
+ ta.addEventListener('input',()=>{ta.style.height='auto';ta.style.height=Math.min(120,ta.scrollHeight)+'px'});
+ ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('cform').requestSubmit()}});
+ $('cform').onsubmit=async e=>{e.preventDefault();const t=ta.value.trim();if(!t)return;ta.value='';ta.style.height='auto';
+  setTimeout(()=>{const b=$('cbody');b.scrollTop=b.scrollHeight},30);
+  try{await B.send(t)}catch(er){toast('ההודעה לא נשלחה — בדוק חיבור')}};
+ $('cbody').onclick=async e=>{const b=e.target.closest('button[data-del]');if(!b)return;try{await B.del(b.dataset.del)}catch(er){toast('המחיקה נכשלה')}};
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&open)renderChat()});
+ window.addEventListener('bayit-ready',()=>{$('chatfab').hidden=false;renderChat()});
+ if(location.hash==='#chat')setTimeout(openChat,1500);
+}
 render();
 (async()=>{
  if(!window.claude||!window.claude.use){SP.set('','');setStatus('הדפדפן לא נתמך','err');readOnly();return}

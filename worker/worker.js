@@ -10,6 +10,9 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT NOT NULL)",
   "CREATE TABLE IF NOT EXISTS pres(name TEXT PRIMARY KEY, adding INTEGER NOT NULL DEFAULT 0, seen INTEGER NOT NULL)",
   "CREATE TABLE IF NOT EXISTS blob(id TEXT PRIMARY KEY, type TEXT NOT NULL, b64 TEXT NOT NULL, upd INTEGER NOT NULL)",
+  "CREATE TABLE IF NOT EXISTS msg(id TEXT PRIMARY KEY, author TEXT NOT NULL, text TEXT NOT NULL, ts INTEGER NOT NULL, del INTEGER NOT NULL DEFAULT 0, upd INTEGER NOT NULL)",
+  "CREATE INDEX IF NOT EXISTS msg_upd ON msg(upd)",
+  "CREATE TABLE IF NOT EXISTS rd(name TEXT PRIMARY KEY, ts INTEGER NOT NULL)",
 ];
 const ADMIN_KEYS = new Set(["logo", "title", "sub", "pos", "splash", "stext"]);
 const IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -83,11 +86,14 @@ export default {
 
       if (p === "/api/sync") {
         const since = Math.max(0, +url.searchParams.get("since") || 0);
+        const msince = Math.max(0, +url.searchParams.get("msince") || 0);
         if (name) await db.prepare("INSERT INTO pres(name,adding,seen) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET adding=excluded.adding, seen=excluded.seen").bind(name, url.searchParams.get("adding") === "1" ? 1 : 0, now).run();
-        const [e, k, pr] = await db.batch([
+        const [e, k, pr, m, rd] = await db.batch([
           db.prepare("SELECT id,data,del,upd FROM exp WHERE upd>? ORDER BY upd LIMIT 2000").bind(since),
           db.prepare("SELECT v FROM kv WHERE k='main'"),
           db.prepare("SELECT name,adding FROM pres WHERE seen>?").bind(now - 20000),
+          db.prepare("SELECT id,author,text,ts,del,upd FROM msg WHERE upd>? ORDER BY upd LIMIT 500").bind(msince),
+          db.prepare("SELECT name,ts FROM rd"),
         ]);
         return J({
           now, admin: isAdmin,
@@ -95,6 +101,9 @@ export default {
           more: e.results.length === 2000,
           settings: k.results[0] ? JSON.parse(k.results[0].v) : null,
           online: pr.results.map((r) => ({ name: r.name, adding: !!r.adding })),
+          msgs: m.results.map((r) => (r.del ? { id: r.id, del: true, upd: r.upd } : { id: r.id, by: r.author, text: r.text, ts: r.ts, upd: r.upd })),
+          mmore: m.results.length === 500,
+          reads: Object.fromEntries(rd.results.map((r) => [r.name, r.ts])),
         });
       }
 
@@ -139,6 +148,24 @@ export default {
         const id = rid();
         await db.prepare("INSERT INTO blob(id,type,b64,upd) VALUES(?,?,?,?)").bind(id, type, b64, now).run();
         return J({ ok: true, id });
+      }
+
+      if (p === "/api/msg" && req.method === "POST") {
+        const id = String(body.id || ""), text = String(body.text || "").trim().slice(0, 1000);
+        if (!ID_RE.test(id) || !text) return J({ error: "bad_msg" }, 400);
+        await db.prepare("INSERT INTO msg(id,author,text,ts,del,upd) VALUES(?,?,?,?,0,?) ON CONFLICT(id) DO NOTHING").bind(id, name, text, now, now).run();
+        return J({ ok: true, ts: now });
+      }
+
+      if (p === "/api/msgdel" && req.method === "POST") {
+        await db.prepare("UPDATE msg SET del=1, text='', upd=? WHERE id=? AND author=?").bind(now, String(body.id || ""), name).run();
+        return J({ ok: true });
+      }
+
+      if (p === "/api/read" && req.method === "POST") {
+        const ts = Math.min(now, Math.max(0, +body.ts || 0));
+        await db.prepare("INSERT INTO rd(name,ts) VALUES(?,?) ON CONFLICT(name) DO UPDATE SET ts=MAX(rd.ts, excluded.ts)").bind(name, ts).run();
+        return J({ ok: true });
       }
 
       if (p === "/api/blobdel" && req.method === "POST") {
