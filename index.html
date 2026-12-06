@@ -173,7 +173,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 <section class="band add">
  <form class="wrap" id="form" autocomplete="off">
   <h2 id="ftitle">מה קנינו?</h2>
-  <div class="scan" id="scan" hidden><label class="scanbtn" id="scanlbl"><input type="file" id="scanfile" accept="image/*" capture="environment" hidden>צלם קבלה ומלא אוטומטית</label><span id="scanmsg" class="scanmsg"></span></div>
+  <div class="scan" id="scan" hidden><label class="scanbtn" id="scanlbl"><input type="file" id="scanfile" accept="image/*" capture="environment" hidden>צלם / צרף תמונת קבלה</label><span id="scanmsg" class="scanmsg"></span></div>
   <label class="amtrow"><span>₪</span><input id="amt" inputmode="decimal" placeholder="0" aria-label="סכום"></label>
   <div class="cats" id="cats" role="group" aria-label="קטגוריה"></div>
   <div class="cats" id="pays" role="group" aria-label="אמצעי תשלום"><button type="button" class="chip" data-p="card" aria-pressed="true">כרטיס אשראי</button><button type="button" class="chip" data-p="cash" aria-pressed="false">מזומן / ביט</button></div>
@@ -357,15 +357,11 @@ var user={id:async function(){return st.name},me:async function(){return{id:st.n
  profiles:async function(ids){var o={};(ids||[]).forEach(function(i){o[i]={id:i,name:i}});return o}};
 var assets={upload:async function(blob,opt){var type=(opt&&opt.type)||blob.type||'image/jpeg';var j=await call('/api/blob',{type:type,b64:await b64(blob)});return{id:j.id,url:BLOB(j.id),contentType:type,sizeBytes:blob.size}},
  delete:async function(id){await call('/api/blobdel',{id:id});return{deleted:true}}};
-var sample={limits:async function(){return st.scan?{maxPromptBytes:262144,images:{maxCount:1,maxInputBytes:20e6,mediaTypes:['image/jpeg','image/png','image/webp']}}:{maxPromptBytes:262144}},
- json:async function(prompt,opt){var img=opt&&opt.images;img=img&&(img[0]||img);if(!img)throw{code:'invalid_request',message:'no image'};
-  var d=new Date(),t=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  var j=await call('/api/scan',{type:img.type||'image/jpeg',b64:await b64(img),today:t});return j.result}};
 var room={onPeers:function(cb){L.peers.add(cb);setTimeout(function(){cb({peers:peersList(),joined:[],left:[],updated:[]})},0);return function(){L.peers.delete(cb)}},
  presence:async function(p){if(p&&'adding' in p){var v=!!p.adding;if(v!==adding){adding=v;emitPeers();if(synced){clearTimeout(timer);timer=setTimeout(poll,250)}}}},
  peers:function(){return peersList()},connected:function(){return net!==false}};
-var caps={db:db,user:user,assets:assets,sample:sample,room:room};
-window.claude={use:async function(n){await ensure();if(n==='sample'&&!st.scan)return null;return caps[n]||null}};
+var caps={db:db,user:user,assets:assets,room:room};
+window.claude={use:async function(n){await ensure();return caps[n]||null}};
 })();
 </script>
 <script>
@@ -616,42 +612,12 @@ $('logofile').onchange=async e=>{
 $('vclose').onclick=()=>{$('viewer').hidden=true;$('vimg').removeAttribute('src')};
 $('viewer').onclick=e=>{if(e.target.id==='viewer')$('vclose').click()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden)$('vclose').click()});
-const PROMPT=()=>`The image is a photo of a purchase receipt or invoice, most likely Israeli (Hebrew, prices in shekels). Today is ${today()}.
-Read it and reply with only one JSON object, no other text:
-{"amount": number or null, "store": string, "date": "YYYY-MM-DD" or null, "category": "food"|"bills"|"fun"|"car"|"other", "summary": string, "pay": "card"|"cash"|null, "receipt_no": string or null, "installments": integer or null}
-- amount: the final total actually paid (after discounts, including VAT), as a number.
-- store: the business name as printed, short, in Hebrew if printed in Hebrew.
-- date: the purchase date. Israeli receipts write dates as DD/MM/YY or DD/MM/YYYY.
-- category: food = supermarket, grocery, bakery, food shopping; bills = electricity, water, arnona/municipal tax, gas, phone, internet; fun = restaurant, cafe, takeaway, cinema, outings; car = fuel, garage, parking, tolls, car wash; other = anything else.
-- summary: up to 35 characters in Hebrew naming the main items, or "".
-- pay: "card" if paid by credit/debit card (e.g. אשראי, ויזה, מאסטרקארד, ישראכרט, אמריקן אקספרס, digits of a card), "cash" if cash (מזומן), otherwise null.
-- receipt_no: the receipt / invoice / transaction number as printed (מס' קבלה, חשבונית מס, מס' עסקה, אסמכתא), digits and letters only, or null.
-- installments: number of credit-card payments if the receipt shows a payment plan (תשלומים, e.g. "3 תשלומים"), otherwise null. amount stays the full total.
-If the image is not a receipt or the total cannot be read, set amount to null.`;
 $('scanfile').onchange=async e=>{
- const f=e.target.files&&e.target.files[0];e.target.value='';if(!f||!sample)return;
- const msg=$('scanmsg'),lb=$('scanlbl');msg.textContent='Claude קורא את הקבלה… (עד דקה)';lb.classList.add('busy');
- try{
-  let img=f;try{img=await shrink(f,1600)}catch(er){}
-  const r=await sample.json(PROMPT(),{images:[img]});
-  const amt=+(r&&r.amount);
-  if(!(amt>0)){msg.textContent='לא הצלחתי לקרוא סכום. נסה צילום חד וישר יותר, או מלא ידנית.';return}
-  $('amt').value=Math.round(amt*100)/100;
-  const store=String(r.store||'').trim().slice(0,45),sm=String(r.summary||'').trim().slice(0,35);
-  const w=(store+(sm?' — '+sm:'')).slice(0,80);if(w)$('what').value=w;
-  if(/^\d{4}-\d\d-\d\d$/.test(r.date||'')&&r.date<=today()&&r.date>shift(today().slice(0,7),-24))$('date').value=r.date;
-  if(CATS.some(c=>c.k===r.category))pickCat(r.category);
-  if(r.pay==='card'||r.pay==='cash')pickPay(r.pay);
-  {const ni=Math.round(+r.installments);if(pay==='card'&&ni>=2&&ni<=36)$('inst').value=String(ni)}
-  rcptBlob=img;scanRno=String(r.receipt_no||'').replace(/[^0-9A-Za-z\-\/]/g,'').slice(0,30);
-  if(editId){msg.textContent='מולא מהקבלה ✓ לחץ "שמור שינויים"';return}
-  msg.textContent='שומר…';
-  const ok=await save(true);
-  msg.textContent=ok?'הקבלה נקראה ונשמרה אוטומטית. אפשר לערוך אותה ברשימה.':'השמירה האוטומטית נכשלה — בדוק את הפרטים ולחץ "הוסף הוצאה"';
- }catch(er){
-  const c=er&&er.code;
-  msg.textContent=c==='not_granted'||c==='sampling_disabled'?'קריאת קבלות לא מופעלת בשרת':c==='rate_limited'?'יותר מדי בקשות כרגע, נסה שוב בעוד רגע':c==='image_rejected'?'התמונה לא נתמכת, נסה JPG או PNG':'קריאת הקבלה נכשלה, נסה שוב';
- }finally{lb.classList.remove('busy')}
+ const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ const msg=$('scanmsg');
+ try{rcptBlob=await shrink(f,1400)}catch(er){rcptBlob=f}
+ msg.textContent='התמונה תישמר עם ההוצאה ✓ מלא סכום ולחץ "'+$('go').textContent+'"';
+ $('amt').focus();
 };
 let room=null,onSeq=0;
 async function renderOnline(peers){
@@ -721,8 +687,7 @@ render();
  $('editbtn').hidden=!isAdmin;
  if(!assets){$('ephoto').hidden=true;$('esphoto').hidden=true}
  showLogo();
- sample=await window.claude.use('sample');
- if(sample){try{const L=await sample.limits();if(L&&L.images)$('scan').hidden=false;else sample=null}catch(er){sample=null}}
+ $('scan').hidden=!assets;
  subMonth();
  db.collection('expenses').where('of','>',1).onSnapshot(s=>{planDocs=s.docs.map(d=>{const v=d.data()||{};return{grp:String(v.grp||''),of:+v.of||0,amt:+v.amt||0,total:+v.total||0,date:String(v.date||''),m:String(v.m||''),what:String(v.what||''),cat:String(v.cat||'other')}});renderPlans()},()=>{});
  startRoom();

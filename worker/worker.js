@@ -1,7 +1,7 @@
 // "ניהול הבית" — שרת (Cloudflare Worker)
 // Bindings: D1 database named DB
-// Secrets:  FAMILY_CODE (קוד משפחתי), ADMIN_CODE (קוד מנהל), ANTHROPIC_API_KEY (לקריאת קבלות, לא חובה)
-// Optional variable: MODEL (ברירת מחדל claude-sonnet-5-5), ORIGIN (ברירת מחדל https://tomeramr.github.io)
+// Secrets:  FAMILY_CODE (קוד משפחתי), ADMIN_CODE (קוד מנהל)
+// Optional variable: ORIGIN (ברירת מחדל https://tomeramr.github.io)
 
 const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS exp(id TEXT PRIMARY KEY, data TEXT NOT NULL, del INTEGER NOT NULL DEFAULT 0, upd INTEGER NOT NULL)",
@@ -14,7 +14,6 @@ const SCHEMA = [
 const ADMIN_KEYS = new Set(["logo", "title", "sub", "pos", "splash", "stext"]);
 const IMG_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
-const SCAN_PER_DAY = 120;
 let ready = false;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -29,21 +28,6 @@ function same(a, b) {
   return r === 0 && a.length > 0;
 }
 const rid = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
-
-function scanPrompt(today) {
-  return `The image is a photo of a purchase receipt or invoice, most likely Israeli (Hebrew, prices in shekels). Today is ${today}.
-Read it and reply with only one JSON object, no other text:
-{"amount": number or null, "store": string, "date": "YYYY-MM-DD" or null, "category": "food"|"bills"|"fun"|"car"|"other", "summary": string, "pay": "card"|"cash"|null, "receipt_no": string or null, "installments": integer or null}
-- amount: the final total actually paid (after discounts, including VAT), as a number.
-- store: the business name as printed, short, in Hebrew if printed in Hebrew.
-- date: the purchase date. Israeli receipts write dates as DD/MM/YY or DD/MM/YYYY.
-- category: food = supermarket, grocery, bakery, food shopping; bills = electricity, water, arnona/municipal tax, gas, phone, internet; fun = restaurant, cafe, takeaway, cinema, outings; car = fuel, garage, parking, tolls, car wash; other = anything else.
-- summary: up to 35 characters in Hebrew naming the main items, or "".
-- pay: "card" if paid by credit/debit card (e.g. אשראי, ויזה, מאסטרקארד, ישראכרט, אמריקן אקספרס, digits of a card), "cash" if cash (מזומן), otherwise null.
-- receipt_no: the receipt / invoice / transaction number as printed (מס' קבלה, חשבונית מס, מס' עסקה, אסמכתא), digits and letters only, or null.
-- installments: number of credit-card payments if the receipt shows a payment plan (תשלומים, e.g. "3 תשלומים"), otherwise null. amount stays the full total.
-If the image is not a receipt or the total cannot be read, set amount to null.`;
-}
 
 async function getSettings(db) {
   const r = await db.prepare("SELECT v FROM kv WHERE k='main'").first();
@@ -93,7 +77,7 @@ export default {
       const body = req.method === "POST" ? await req.json().catch(() => ({})) : {};
 
       if (p === "/api/login") {
-        return J({ ok: true, admin: isAdmin, adminTried: !!req.headers.get("x-admin"), scan: !!env.ANTHROPIC_API_KEY, tok: await sha256hex(env.FAMILY_CODE + ":blob") });
+        return J({ ok: true, admin: isAdmin, adminTried: !!req.headers.get("x-admin"), tok: await sha256hex(env.FAMILY_CODE + ":blob") });
       }
 
       if (p === "/api/sync") {
@@ -159,38 +143,6 @@ export default {
       if (p === "/api/blobdel" && req.method === "POST") {
         await db.prepare("DELETE FROM blob WHERE id=?").bind(String(body.id || "")).run();
         return J({ ok: true });
-      }
-
-      if (p === "/api/scan" && req.method === "POST") {
-        if (!env.ANTHROPIC_API_KEY) return J({ error: "sampling_disabled" }, 400);
-        const type = String(body.type || "image/jpeg"), b64 = String(body.b64 || "");
-        if (!IMG_TYPES.has(type) || !b64 || b64.length > 6000000) return J({ error: "image_rejected" }, 400);
-        const day = new Date(now + 2 * 3600e3).toISOString().slice(0, 10);
-        const c = await db.prepare("SELECT v FROM meta WHERE k=?").bind("scan:" + day).first();
-        const n = c ? +c.v : 0;
-        if (n >= SCAN_PER_DAY) return J({ error: "rate_limited" }, 429);
-        await db.prepare("INSERT INTO meta(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind("scan:" + day, String(n + 1)).run();
-        const today = /^\d{4}-\d\d-\d\d$/.test(body.today || "") ? body.today : day;
-        const r = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-          body: JSON.stringify({
-            model: env.MODEL || "claude-sonnet-5-5",
-            max_tokens: 700,
-            messages: [{ role: "user", content: [
-              { type: "image", source: { type: "base64", media_type: type, data: b64 } },
-              { type: "text", text: scanPrompt(today) },
-            ] }],
-          }),
-        });
-        const j = await r.json().catch(() => null);
-        if (!r.ok || !j) return J({ error: r.status === 429 ? "rate_limited" : "upstream_error", detail: j && j.error && j.error.message }, 502);
-        const text = (j.content || []).filter((x) => x.type === "text").map((x) => x.text).join("");
-        const m = text.match(/\{[\s\S]*\}/);
-        let result = null;
-        try { result = m ? JSON.parse(m[0]) : null; } catch (e) {}
-        if (!result) return J({ error: "invalid_json" }, 502);
-        return J({ ok: true, result });
       }
 
       return J({ error: "not_found" }, 404);
