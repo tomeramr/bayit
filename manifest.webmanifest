@@ -1,0 +1,18 @@
+{
+  "name": "ניהול הבית",
+  "short_name": "ניהול הבית",
+  "description": "הוצאות הבית של המשפחה, מסונכרן בין הטלפונים",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b5d63",
+  "theme_color": "#083f43",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
