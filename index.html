@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ניהול הבית</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#008069">
+<meta name="theme-color" content="#fbf7f2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ניהול הבית">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Varela+Round&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm household ledger, clear and quick on a phone.
    IDEA: the family cash book: one page per month, a running total at the top.
    PICTURE: the working tool itself: big month total, quick-add form, category bars.
    COLOUR and TYPE: white, ink, one deep teal field; Frank Ruhl Libre for figures, Heebo for text.
    LAYOUT: one column, full-width teal band on top, then add, summary, list. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#111b21);--ink:light-dark(#111b21,#e9edef);--mute:light-dark(#667781,#8696a0);--line:light-dark(#e9edef,#222d34);--teal:light-dark(#008069,#202c33);--tealink:light-dark(#008069,#00a884);--card:light-dark(#f0f2f5,#0b141a);--chatbg:light-dark(#efeae2,#0b141a);--mine:light-dark(#d9fdd3,#005c4b);--theirs:light-dark(#fff,#202c33);--chipon:light-dark(#d9fdd3,#103529);--bad:light-dark(#b42318,#ff8a7a);--good:light-dark(#0b7a43,#5fd39a)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#2a2421);--ink:light-dark(#2b2420,#f3ece6);--mute:light-dark(#7a6f68,#b5a89f);--line:light-dark(#f1e9e1,#3a322e);--teal:light-dark(#e8573a,#e8573a);--tealink:light-dark(#d2482c,#ff8a6e);--card:light-dark(#fbf7f2,#1c1816);--accent:#e8573a;--chipon:light-dark(#ffe3d9,#4a2a21);--chatbg:light-dark(#fbf7f2,#1c1816);--mine:#e8573a;--theirs:light-dark(#fff,#2a2421);--bad:light-dark(#b42318,#ff8a7a);--good:light-dark(#0b7a43,#5fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,Arial,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Assistant,Arial,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,4vw,40px) max(5vw,16px)}.wrap{max-width:640px;margin:0 auto}
 h1,h2,.num{font-family:Heebo,system-ui,sans-serif;margin:0}h2{font-size:22px;line-height:1.2;margin-bottom:14px}
 button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px}
@@ -134,8 +134,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
   <div class="online" id="online" hidden aria-live="polite"><b id="oncount"></b><span id="onlist" style="display:contents"></span></div>
   <div class="seg" role="group" aria-label="סוג תקופה"><button type="button" data-mode="month">חודש רגיל</button><button type="button" data-mode="cycle">כרטיס אשראי 10–10</button></div>
   <div class="month"><button id="prev" aria-label="החודש הקודם">›</button><b id="mlabel"></b><button id="next" aria-label="החודש הבא">‹</button></div>
-  <div class="num total nums" id="total">₪0</div>
-  <div class="delta" id="delta"></div>
+  <div class="sumrow"><div class="sumtxt"><div class="sumlbl">הוצאנו בתקופה</div><div class="num total nums" id="total">₪0</div><div class="delta" id="delta"></div></div><div class="ring" id="ring" aria-label="ימים לאיפוס האשראי"><div><b id="ringn">–</b><span>ימים לאיפוס</span></div></div></div>
   <div class="meter" id="meter"></div>
   <form class="bform" id="bform"><input id="bval" inputmode="decimal" placeholder="תקציב חודשי ₪" aria-label="תקציב חודשי"><button>שמור</button></form>
  </div>
@@ -199,7 +198,7 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .copy{margin-top:6px}
 #copybox{width:100%;min-height:150px;margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.5 Heebo,sans-serif;background:var(--card);color:var(--ink)}
 </style>
-<section class="band">
+<section class="band" id="sumsec">
  <div class="wrap sum">
   <div><h2>לפי קטגוריה</h2><div id="bycat"></div></div>
   <div class="plans" id="plansec" hidden><h2>עסקאות בתשלומים</h2><div id="plans"></div></div>
@@ -282,7 +281,12 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 .toast{z-index:45;bottom:84px!important;transition:transform .25s,opacity .25s,visibility .25s}
 .toast:not(.on){opacity:0;visibility:hidden}
 </style>
-<button type="button" class="chatfab" id="chatfab" hidden aria-label="צ'אט משפחתי"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 3C6.5 3 2 6.9 2 11.7c0 2.6 1.3 4.9 3.4 6.5L4.6 21.6l3.9-1.9c1.1.3 2.3.5 3.5.5 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/></svg><span class="badge" id="chatbadge" hidden>0</span></button>
+<nav class="bnav" aria-label="ניווט">
+ <button type="button" id="navhome"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>בית</button>
+ <button type="button" id="navsum"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>סיכום</button>
+ <button type="button" id="chatfab" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>צ'אט<span class="badge" id="chatbadge" hidden>0</span></button>
+ <button type="button" id="navadm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>מנהל</button>
+</nav>
 <section class="chat" id="chat" hidden role="dialog" aria-label="צ'אט משפחתי">
  <div class="chead"><button type="button" id="cclose" class="cback" aria-label="חזרה">→</button><span class="cav"><img id="cavimg" alt="" hidden><span id="cavtxt">ב</span></span><h2>המשפחה<small id="conline"></small></h2><button type="button" id="cnotif" hidden>התראות</button></div>
  <div class="cbody" id="cbody" aria-live="polite"></div>
@@ -291,70 +295,111 @@ return{end:end,set:function(id,txt){try{localStorage.setItem('expSplashImg',id||
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn" hidden></button></div>
 
 <style>
-/* WhatsApp-style skin */
-body{background:var(--card);font-family:Heebo,system-ui,-apple-system,"Segoe UI",sans-serif}
-h1,h2,.num{font-weight:700;letter-spacing:-.01em}
-.daybar{background:var(--teal);box-shadow:none;font-size:13px}
-.daybar .cd{background:rgba(255,255,255,.18)}
-.top{background:var(--teal)}
-.top .total{font-weight:800}
-.seg{border-color:rgba(255,255,255,.4);border-radius:99px}
-.seg button{border-radius:99px}.seg button[aria-pressed=true]{color:#008069}
-.month button{border-radius:50%}
-.band:not(.top):not(.edit){background:var(--bg);margin:10px;border-radius:16px;box-shadow:0 1px 2px rgba(11,20,26,.1);padding:18px max(4vw,14px)}
-.add,.list{border:0}
-@media(min-width:700px){.band:not(.top):not(.edit){max-width:680px;margin-inline:auto}}
-input,select,textarea{border-radius:12px!important}
-#what,#date,#q,#inst{background:var(--card);border-color:transparent}
-.chip{border-radius:99px;border-color:var(--line);background:var(--bg)}
-.chip[aria-pressed=true]{background:var(--chipon);color:var(--tealink);border-color:transparent;font-weight:600}
-.go,.edit .save{border-radius:99px;background:#008069;font-weight:600}
-.go:active{transform:scale(.98)}
-.scanbtn{border:0;background:var(--chipon);color:var(--tealink);border-radius:99px}
-.amtrow{border-bottom-color:#00a884}
-.amtrow input,.it .a,.total{font-family:Heebo,system-ui,sans-serif}
+/* Design B — bright & colorful */
+body{background:var(--card);font-family:Assistant,system-ui,sans-serif;color:var(--ink)}
+h1,h2,.num,.total,.login h1,.chead h2{font-family:"Varela Round",Assistant,sans-serif;font-weight:400;letter-spacing:0}
+h2{font-size:21px}
+.daybar{position:static;background:transparent;color:var(--mute);box-shadow:none;padding:12px 20px 0;font-size:13px}
+.daybar b{font-weight:600;color:var(--ink)}
+.daybar .cd{background:var(--chipon);color:var(--tealink)}
+.daybar .cd.soon{background:#ffd166;color:#3a2a00}
+.hero{margin:10px 16px 0;border-radius:28px;height:clamp(170px,46vw,260px);background:#e8573a}
+.hero::after{background:linear-gradient(to top,rgba(43,36,32,.75),rgba(43,36,32,0) 62%)}
+.htext{bottom:16px;inset-inline:20px}
+.htext h1{font-size:clamp(26px,7vw,36px)}
+.hbtn{border-radius:99px;background:rgba(255,255,255,.9);color:#2b2420;border:0;font-weight:600}
+.hbar .status{background:rgba(255,255,255,.9);color:#2b2420}
+.top{background:var(--bg);color:var(--ink);margin:14px 16px 0;border-radius:24px;padding:16px 18px!important;box-shadow:0 2px 12px rgba(43,36,32,.07)}
+.top .wrap{max-width:none}
+.online{border-bottom-color:var(--line);color:var(--mute)}
+.op{background:var(--chipon);color:var(--tealink)}.op i{background:#2bb673;box-shadow:0 0 0 3px rgba(43,182,115,.2)}
+.seg{border:0;background:var(--card);border-radius:99px;padding:4px;margin-top:12px}
+.seg button{color:var(--mute);border-radius:99px;min-height:40px}
+.seg button[aria-pressed=true]{background:#e8573a;color:#fff;font-weight:700}
+.month{margin-top:10px}.month button{border-color:var(--line);color:var(--ink);border-radius:50%;background:var(--bg)}
+.month b{font-weight:600}
+.sumrow{display:flex;align-items:center;gap:14px;margin-top:10px}
+.sumtxt{flex:1;min-width:0}
+.sumlbl{font-size:14px;color:var(--mute)}
+.total{font-size:clamp(38px,11vw,52px);margin-top:0;line-height:1.1}
+.delta{color:var(--mute);opacity:1;font-size:14px}
+.ring{--p:0%;width:88px;height:88px;border-radius:50%;flex:none;background:conic-gradient(#e8573a 0 var(--p),var(--line) var(--p) 100%);display:flex;align-items:center;justify-content:center}
+.ring>div{width:68px;height:68px;border-radius:50%;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11.5px;color:var(--mute);line-height:1.1;text-align:center}
+.ring b{font:400 22px "Varela Round",sans-serif;color:var(--ink)}
+.meter{color:var(--mute)}.track{background:var(--line)}.fill{background:#e8573a}.fill.over{background:#c0392b}
+.linkbtn{color:var(--tealink)}
+.bform input{background:var(--card);color:var(--ink)}.bform button{background:#e8573a;color:#fff}
+.band:not(.top):not(.edit){background:var(--bg);margin:14px 16px;border-radius:24px;box-shadow:0 2px 12px rgba(43,36,32,.07);padding:18px!important;border:0}
+@media(min-width:720px){.band:not(.edit),.hero{max-width:640px;margin-inline:auto!important}}
+.edit{border-radius:24px;margin:14px 16px;background:var(--bg)}
+input,select,textarea{border-radius:14px!important}
+#what,#date,#q,#inst,.edit input{background:var(--card);border-color:transparent}
+.amtrow{border-bottom:2px solid #e8573a}
+.amtrow input,.amtrow span{font-family:"Varela Round",sans-serif}
+.chip{border-radius:99px;border:0;background:var(--card);color:var(--ink)}
+.chip i{width:9px;height:9px}
+.chip[aria-pressed=true]{background:var(--chipon);color:var(--tealink);font-weight:700;box-shadow:inset 0 0 0 2px #e8573a}
+.go,.edit .save{border-radius:18px;background:#e8573a;font-weight:700;min-height:54px}
+.scanbtn{border:0;background:var(--card);color:var(--ink);border-radius:18px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border-radius:20px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"i i" "n n" "v p";align-items:baseline;gap:2px 8px}
+.tile .ti{grid-area:i;width:28px;height:28px;border-radius:10px;color:#fff;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.tile .tn{grid-area:n;font-size:14px;font-weight:600}
+.tile .tv{grid-area:v;font-size:22px;font-weight:800}
+.tile small{grid-area:p;font-size:12px;opacity:.75;justify-self:end}
 .brow .t{background:var(--card)}
-.days div{background:#25d366;opacity:.85}
-.it{border-bottom-color:var(--line)}
-.it i{width:12px;height:12px}
-.foot{padding-bottom:100px}
-.hbtn{border-radius:99px}
+.days div{background:#f4a28e;opacity:1}.days div.today{background:#e8573a}
+.it{border-bottom-color:var(--line);grid-template-columns:34px minmax(0,1fr) auto auto}
+.it i.ic{width:34px;height:34px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.it .a{font-family:"Varela Round",sans-serif;font-size:18px}
+.day{color:var(--mute)}
+.copy{border-radius:16px;background:var(--card);color:var(--ink);border:0;font-weight:600}
+.lhead input{border-radius:99px!important}
+.foot{padding-bottom:110px}
+.foot button{border-radius:99px}
+/* floating nav */
+.bnav{position:fixed;bottom:12px;inset-inline:12px;z-index:30;height:66px;background:#2b2420;border-radius:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;box-shadow:0 8px 24px rgba(43,36,32,.25);max-width:520px;margin:0 auto}
+.bnav button{background:none;border:0;color:#cbbfb6;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;position:relative;padding:0}
+.bnav button:hover,.bnav button:focus-visible{color:#fff}
+.bnav button[hidden]{display:flex}
+.bnav .badge{position:absolute;top:2px;left:calc(50% - 22px);background:#e8573a;border:2px solid #2b2420}
+.toast{z-index:45;bottom:90px!important;border-radius:16px;background:#2b2420;color:#fff;transition:transform .25s,opacity .25s,visibility .25s}
+.toast:not(.on){opacity:0;visibility:hidden}
+.toast button{color:#ffb4a1}
 /* login */
-.login{background:var(--bg);color:var(--ink)}
-.login h1{color:var(--tealink);font-size:30px}
-.login .llogo{width:96px;height:96px;border-radius:50%;object-fit:cover;justify-self:center;box-shadow:0 4px 14px rgba(0,0,0,.15)}
-.login input{background:var(--card);color:var(--ink);text-align:center;font-size:18px;min-height:50px}
-.login .go{background:#008069;color:#fff;border-radius:99px}
-.login .msg{color:var(--bad)}
+.login{background:var(--card);color:var(--ink)}
+.login .llogo{width:104px;height:104px;border-radius:32px;object-fit:cover;justify-self:center;box-shadow:0 6px 18px rgba(43,36,32,.18)}
+.login h1{color:var(--ink);font-size:32px}
+.login input{background:var(--bg);color:var(--ink);text-align:center;font-size:18px;min-height:54px;border:0;box-shadow:0 2px 10px rgba(43,36,32,.07)}
+.login .go{background:#e8573a;color:#fff;border-radius:18px}
+.login .msg{color:#c0392b}
 .login label{color:var(--mute)}
 /* chat */
-.chatfab{width:60px;height:60px;min-height:0;padding:0;border-radius:18px;justify-content:center;background:#00a884;box-shadow:0 4px 12px rgba(0,0,0,.25)}
-.chatfab .badge{position:absolute;top:-6px;inset-inline-start:-6px;border:2px solid var(--bg)}
-.chead{background:var(--teal);padding:8px 10px;gap:8px}
-.chead h2{font:600 17px Heebo,system-ui,sans-serif}
-.chead small{font-size:12px;opacity:.85}
-.cback{background:none!important;font-size:24px!important;min-width:40px;padding:0}
-.cav{width:40px;height:40px;border-radius:50%;background:#dfe5e7;color:#54656f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700;flex:none}
-.cav img{width:100%;height:100%;object-fit:cover}
-.cav [hidden]{display:none}
-.chead #cnotif{border-radius:99px;font-size:13px}
-.cbody{background-color:var(--chatbg);background-image:radial-gradient(light-dark(rgba(0,0,0,.035),rgba(255,255,255,.025)) 1.2px,transparent 1.3px);background-size:18px 18px;padding:10px 4vw 6px;gap:3px}
-.cday{background:var(--bg);color:var(--mute);box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:12.5px;border-radius:8px;padding:4px 12px;margin:10px 0 6px}
-.bub{max-width:78%;border-radius:8px;padding:6px 9px 4px;box-shadow:0 1px .5px rgba(11,20,26,.13);font-size:15.5px;border:0!important}
-.bub.me{align-self:flex-end;background:var(--mine);color:var(--ink);border-end-start-radius:8px;border-start-end-radius:0}
-.bub.them{align-self:flex-start;background:var(--theirs);border-end-end-radius:8px;border-start-start-radius:0}
-.bub .nm{color:#06cf9c}
-.bub .mt{color:var(--mute);opacity:1;align-items:center;gap:6px}
-.bub .mt button{color:var(--mute)}
-.tk{font-size:13px;letter-spacing:-3px;color:var(--mute)}.tk.rd{color:#53bdeb}.tk.bad{color:var(--bad);letter-spacing:0}
-.cempty{background:light-dark(#ffeecd,#182229);color:light-dark(#54656f,#8696a0);padding:10px 14px;border-radius:8px;font-size:13px;margin:12px auto auto}
-.cfoot{background:var(--card);border-top:0;padding:8px;gap:8px}
-.cfoot textarea{border-radius:24px!important;border:0;background:var(--bg);padding:11px 16px;min-height:46px}
-.cfoot button{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#00a884;display:flex;align-items:center;justify-content:center;flex:none}
-.toast{border-radius:10px;background:#111b21;color:#e9edef}
-.copy,.foot button,.lhead input,.edit button{border-radius:99px}
-.copy{background:var(--chipon);color:var(--tealink);border:0;font-weight:600}
-.toast button{color:#25d366}
+.chat{background:var(--chatbg)}
+@media(min-width:700px){.chat{inset-inline-start:auto;width:420px;box-shadow:0 0 30px rgba(0,0,0,.15)}}
+.chead{background:var(--bg);color:var(--ink);margin:12px 12px 0;border-radius:24px;padding:8px 12px;gap:10px;box-shadow:0 2px 12px rgba(43,36,32,.07)}
+.chead h2{font-size:18px;flex:1}
+.chead small{font:600 12.5px Assistant,sans-serif;color:#2bb673;opacity:1}
+.chead button{background:var(--card);color:var(--ink);border-radius:99px;font-size:13px}
+.cback{background:none!important;font-size:22px!important;min-width:40px;padding:0}
+.cav{width:44px;height:44px;border-radius:16px;background:#ffe3d9;color:#93361f;display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700;flex:none}
+.cav img{width:100%;height:100%;object-fit:cover}.cav [hidden]{display:none}
+.cbody{background:transparent;padding:14px 14px 6px;gap:8px;display:grid;grid-template-columns:30px minmax(0,1fr);align-content:start}
+.cbody>.cday,.cbody>.cempty{grid-column:1/-1}
+.cbody>.bub.me{grid-column:1/-1}
+.cday{justify-self:center;background:var(--line);color:var(--mute);border-radius:99px;font-size:12px;padding:3px 12px;margin:6px 0}
+.av{width:28px;height:28px;border-radius:50%;background:#ffe3d9;color:#93361f;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;align-self:end}
+.bub{max-width:82%;border-radius:20px;padding:9px 14px 6px;font-size:15.5px;border:0!important;line-height:1.45}
+.bub.them{justify-self:start;background:var(--theirs);border-end-start-radius:6px;box-shadow:0 2px 8px rgba(43,36,32,.06)}
+.bub.me{justify-self:end;background:#e8573a;color:#fff;border-end-end-radius:6px}
+.bub .nm{color:#d2482c}
+.bub .mt{opacity:.8;font-size:11px}
+.bub.me .mt,.bub.me .mt button{color:#fff}
+.tk{letter-spacing:-3px}.tk.rd{color:#fff;font-weight:700}.bub.them .tk{color:var(--mute)}
+.cempty{background:var(--bg);color:var(--mute);padding:12px 16px;border-radius:16px;margin:20px auto;text-align:center}
+.cfoot{background:var(--bg);margin:0 12px 12px;border-radius:99px;border:0;padding:6px;box-shadow:0 2px 12px rgba(43,36,32,.1);margin-bottom:max(12px,env(safe-area-inset-bottom))}
+.cfoot textarea{border:0;background:transparent;border-radius:99px!important;padding:11px 14px}
+.cfoot button{width:46px;height:46px;min-height:0;padding:0;border-radius:50%;background:#e8573a;display:flex;align-items:center;justify-content:center;flex:none}
 </style>
 <script>
 /* Connects the app to the family server (Cloudflare Worker) instead of Claude. */
@@ -485,7 +530,9 @@ window.claude={use:async function(n){await ensure();return caps[n]||null}};
 </script>
 <script>
 {
-const CATS=[{k:'food',n:'סופר ומזון',c:'#008069'},{k:'bills',n:'חשבונות',c:'#3d6f9e'},{k:'fun',n:'בילויים ומסעדות',c:'#c2410c'},{k:'car',n:'דלק ורכב',c:'#a07a12'},{k:'other',n:'אחר',c:'#7a828c'}];
+const CATS=[{k:'food',n:'סופר ומזון',c:'#2bb673',bg:'light-dark(#dcf5e8,#1f3a2c)',fg:'light-dark(#14492f,#bff0d6)'},{k:'bills',n:'חשבונות',c:'#e0a10e',bg:'light-dark(#fff1cf,#3d3218)',fg:'light-dark(#573d00,#ffe3a1)'},{k:'fun',n:'בילויים ומסעדות',c:'#e8573a',bg:'light-dark(#ffe3d9,#43251d)',fg:'light-dark(#6e2512,#ffcbbb)'},{k:'car',n:'דלק ורכב',c:'#4d8ff0',bg:'light-dark(#e0edff,#1d2b44)',fg:'light-dark(#173a6b,#c6dbff)'},{k:'other',n:'אחר',c:'#8a7f78',bg:'light-dark(#efe8e2,#332c28)',fg:'light-dark(#3d3530,#e6ddd6)'}];
+const ICON={food:'<path d="M6 6h15l-1.5 9h-12zM6 6L5 3H2"/><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>',car:'<path d="M5 17h14l-1.5-6h-11zM7 11l1.5-4h7l1.5 4"/><circle cx="8" cy="18" r="1.5"/><circle cx="16" cy="18" r="1.5"/>',fun:'<path d="M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 9h1.5a2.5 2.5 0 0 1 0 5H17"/>',bills:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',other:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'};
+const ico=k=>`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">${ICON[k]||ICON.other}</svg>`;
 const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -532,7 +579,7 @@ function render(){
 
  const bc={};items.forEach(x=>bc[x.cat]=(bc[x.cat]||0)+x.amt);
  const cats=CATS.filter(c=>bc[c.k]).sort((a,b)=>bc[b.k]-bc[a.k]);
- $('bycat').innerHTML=cats.length?cats.map(c=>{const p=bc[c.k]/tot*100;return`<div class="brow"><span>${c.n} <small>${Math.round(p)}%</small></span><b class="nums">${esc(fmt(bc[c.k]))}</b><div class="t"><div style="width:${p}%;background:${c.c}"></div></div></div>`}).join(''):'<p class="empty">כשתוסיפו הוצאות, החלוקה תופיע כאן.</p>';
+ $('bycat').innerHTML='<div class="tiles">'+CATS.filter(c=>c.k!=='other'||bc.other).map(c=>{const v=bc[c.k]||0,p=tot?Math.round(v/tot*100):0;return`<div class="tile" style="background:${c.bg};color:${c.fg}"><span class="ti" style="background:${c.c}">${ico(c.k)}</span><span class="tn">${c.n}</span><b class="tv nums">${esc(fmt(v,0))}</b><small>${p}%</small></div>`}).join('')+'</div>';
 
  const bp={};items.forEach(x=>bp[x.by||'']=(bp[x.by||'']||0)+x.amt);
  const ps=Object.keys(bp).sort((a,b)=>bp[b]-bp[a]);
@@ -554,7 +601,7 @@ function render(){
  for(const x of vis){
   if(x.date!==last){last=x.date;const d=new Date(x.date+'T12:00');html+=`<div class="day"><span>${d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})}</span><span class="nums">${esc(fmt(dsum[x.date]))}</span></div>`}
   const c=catOf(x.cat);
-  html+=`<div class="it"><i style="background:${c.c}"></i><div><div class="w">${esc(x.what||c.n)}${x.of>1?` <small class="m">(תשלום ${x.inst}/${x.of})</small>`:''}</div><div class="m">${c.n} · ${esc(who(x.by))}${x.pay==='cash'?' · מזומן':''}${x.rno?' · קבלה '+esc(x.rno):''}</div></div><span class="a nums">${esc(fmt(x.amt))}</span><span class="acts">${x.receipt?`<button data-act="rcpt" data-id="${esc(x.id)}">קבלה</button>`:''}<button data-act="edit" data-id="${esc(x.id)}">עריכה</button><button data-act="del" data-id="${esc(x.id)}">מחק</button></span></div>`;
+  html+=`<div class="it"><i class="ic" style="background:${c.bg};color:${c.c}">${ico(c.k)}</i><div><div class="w">${esc(x.what||c.n)}${x.of>1?` <small class="m">(תשלום ${x.inst}/${x.of})</small>`:''}</div><div class="m">${c.n} · ${esc(who(x.by))}${x.pay==='cash'?' · מזומן':''}${x.rno?' · קבלה '+esc(x.rno):''}</div></div><span class="a nums">${esc(fmt(x.amt))}</span><span class="acts">${x.receipt?`<button data-act="rcpt" data-id="${esc(x.id)}">קבלה</button>`:''}<button data-act="edit" data-id="${esc(x.id)}">עריכה</button><button data-act="del" data-id="${esc(x.id)}">מחק</button></span></div>`;
  }
  $('list').innerHTML=html;
 }
@@ -780,6 +827,7 @@ function tick(){
  else if(n===1)t='מחר ('+when+') מתאפס כרטיס האשראי';
  else t='עוד '+n+' ימים לאיפוס כרטיס האשראי ('+when+')';
  $('dcount').textContent=t;$('dcount').classList.toggle('soon',n<=3&&day!==10);
+ {const st=new Date(nx.getFullYear(),nx.getMonth()-1,10,12),len=Math.round((nx-st)/864e5),dn=day===10?len:n,pc=Math.max(0,Math.min(100,Math.round((1-dn/len)*100)));$('ringn').textContent=day===10?'0':String(n);$('ring').style.setProperty('--p',pc+'%')}
 }
 function rollover(){
  tick();renderPlans();const t=today();if(t===lastDay)return;
@@ -812,7 +860,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
   else{let html='',last='';
    for(const m of list){const k=dk(m.ts);if(k!==last){last=k;html+=`<div class="cday">${esc(dayLabel(k))}</div>`}
     const mine=m.by===me,st=m.failed?'<span class="tk bad">!</span>':m.pending?'<span class="tk">🕓</span>':(mine?(otherRead>=m.ts?'<span class="tk rd" title="נקרא">✓✓</span>':'<span class="tk" title="נשלח">✓</span>'):'');
-    html+=`<div class="bub ${mine?'me':'them'}">${mine?'':`<span class="nm">${esc(m.by)}</span>`}${esc(m.text)}<span class="mt">${mine&&!m.pending?`<button type="button" data-del="${esc(m.id)}">מחק</button>`:''}<span>${hm(m.ts)}</span>${st}</span></div>`}
+    html+=`${mine?'':`<span class="av" aria-hidden="true">${esc((m.by||'?').slice(0,1))}</span>`}<div class="bub ${mine?'me':'them'}">${mine?'':`<span class="nm">${esc(m.by)}</span>`}${esc(m.text)}<span class="mt">${mine&&!m.pending?`<button type="button" data-del="${esc(m.id)}">מחק</button>`:''}<span>${hm(m.ts)}</span>${st}</span></div>`}
    body.innerHTML=html}
   if(near)body.scrollTop=body.scrollHeight;
   if(!document.hidden&&list.length)B.markRead(Math.max(...list.filter(m=>!m.pending).map(m=>m.ts),0));
@@ -832,6 +880,9 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
     navigator.serviceWorker.ready.then(r=>r.showNotification('הודעה מ'+m.by,{body:m.text.slice(0,140),icon:'icon-192.png',badge:'icon-192.png',tag:'bayit-chat',renotify:true,dir:'rtl',lang:'he'})).catch(()=>{});
   }
  });
+ $('navhome').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+ $('navsum').onclick=()=>$('sumsec').scrollIntoView({behavior:'smooth'});
+ $('navadm').onclick=()=>{if(!$('editbtn').hidden){$('editbtn').click();window.scrollTo({top:0,behavior:'smooth'})}else toast('הגדרות מנהל זמינות רק למנהלים')};
  $('chatfab').onclick=()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}openChat()};
  $('cclose').onclick=closeChat;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)closeChat()});
